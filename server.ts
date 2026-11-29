@@ -3,6 +3,8 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { initDatabase } from './server/db';
+import { seedDemoData } from './server/seed';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -10,6 +12,9 @@ const isProduction =
   process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
 
 async function startServer() {
+  initDatabase();
+  seedDemoData();
+
   const app = express();
   app.disable('x-powered-by');
 
