@@ -3,6 +3,7 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createApiRouter } from './server/api';
 import { initDatabase } from './server/db';
 import { seedDemoData } from './server/seed';
 
@@ -22,6 +23,7 @@ async function startServer() {
     res.json({ ok: true, service: 'pharmalink-api', time: new Date().toISOString() });
   });
 
+  app.use('/api', createApiRouter());
 
   if (!isProduction) {
     // Development: Vite serves the React app with hot reload from the same port.
