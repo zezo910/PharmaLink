@@ -1,3 +1,4 @@
+import { hashPassword } from './auth/passwords';
 import { nowIso, queryOne, run, transaction } from './db';
 import { normalizeSearchText } from './text';
 
@@ -492,6 +493,56 @@ function seedCatalog() {
   );
 }
 
+export const DEMO_PASSWORD = 'Demo@1234';
+
+const DEMO_ACCOUNTS: Array<{
+  fullName: string;
+  email: string;
+  role: 'CUSTOMER' | 'PHARMACIST';
+  pharmacyName: string | null;
+}> = [
+  { fullName: 'Demo Customer', email: 'customer@demo.pharmalink', role: 'CUSTOMER', pharmacyName: null },
+  { fullName: 'Zayed Pharmacist', email: 'zayed@demo.pharmalink', role: 'PHARMACIST', pharmacyName: 'Zayed Demo Pharmacy' },
+  { fullName: 'October Pharmacist', email: 'october@demo.pharmalink', role: 'PHARMACIST', pharmacyName: 'October Demo Pharmacy' },
+  { fullName: 'Dokki Pharmacist', email: 'dokki@demo.pharmalink', role: 'PHARMACIST', pharmacyName: 'Dokki Demo Pharmacy' },
+  { fullName: 'Maadi Pharmacist', email: 'maadi@demo.pharmalink', role: 'PHARMACIST', pharmacyName: 'Maadi Demo Pharmacy' },
+];
+
+/** Adds the demo accounts that do not exist yet (safe to run on every start). */
+function seedDemoAccounts() {
+  let added = 0;
+  for (const account of DEMO_ACCOUNTS) {
+    const exists = queryOne<{ id: number }>('SELECT id FROM users WHERE email = ?', account.email);
+    if (exists) continue;
+
+    let pharmacyId: number | null = null;
+    if (account.pharmacyName) {
+      const pharmacy = queryOne<{ id: number }>(
+        'SELECT id FROM pharmacies WHERE name = ?',
+        account.pharmacyName
+      );
+      if (!pharmacy) continue;
+      pharmacyId = pharmacy.id;
+    }
+
+    run(
+      `INSERT INTO users (full_name, email, phone, governorate, password_hash, role, pharmacy_id, created_at)
+       VALUES (?, ?, NULL, 'Giza', ?, ?, ?, ?)`,
+      account.fullName,
+      account.email,
+      hashPassword(DEMO_PASSWORD),
+      account.role,
+      pharmacyId,
+      nowIso()
+    );
+    added += 1;
+  }
+  if (added > 0) {
+    console.log(`Seeded ${added} demo account(s). Password for all of them: ${DEMO_PASSWORD}`);
+  }
+}
+
 export function seedDemoData() {
   seedCatalog();
+  seedDemoAccounts();
 }

@@ -1,4 +1,5 @@
 import express, { Router } from 'express';
+import { authRouter } from './auth/routes';
 import { catalogRouter } from './catalog/routes';
 import { errorHandler, notFoundHandler } from './http';
 
@@ -8,6 +9,7 @@ export function createApiRouter() {
   api.use(express.json({ limit: '1mb' }));
 
   api.use(catalogRouter());
+  api.use(authRouter());
 
   api.use(notFoundHandler);
   api.use(errorHandler);
