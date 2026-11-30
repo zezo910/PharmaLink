@@ -1,20 +1,33 @@
-import { useCallback, useState } from 'react';
-import { Building2, ClipboardList, HelpCircle, Home, Pill } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Building2, ClipboardList, HelpCircle, Home, Pill, Store } from 'lucide-react';
 import { EmptyState } from './components/Feedback';
 import { Sidebar, type NavItem } from './components/Sidebar';
+import { Toast } from './components/Toast';
 import { TopBar } from './components/TopBar';
+import { AccountMenu } from './features/auth/AccountMenu';
+import { AuthModal } from './features/auth/AuthModal';
+import { SignInPrompt } from './features/auth/SignInPrompt';
+import { fetchCurrentUser, logout } from './features/auth/api';
 import { CatalogView } from './features/catalog/CatalogView';
 import { HomeView } from './features/catalog/HomeView';
 import { MedicineModal } from './features/medicine/MedicineModal';
-import type { MedicineTypeFilter, NavView } from './types';
+import { getToken, setToken } from './lib/api';
+import type { MedicineTypeFilter, NavView, User } from './types';
 
-const NAV_ITEMS: NavItem[] = [
-  { id: 'home', label: 'Home', icon: Home },
-  { id: 'medicines', label: 'Medicines', icon: Pill },
-  { id: 'pharmacies', label: 'Pharmacies', icon: Building2 },
-  { id: 'reservations', label: 'My reservations', icon: ClipboardList },
-  { id: 'help', label: 'Help', icon: HelpCircle },
-];
+function navItemsFor(user: User | null): NavItem[] {
+  const items: NavItem[] = [
+    { id: 'home', label: 'Home', icon: Home },
+    { id: 'medicines', label: 'Medicines', icon: Pill },
+    { id: 'pharmacies', label: 'Pharmacies', icon: Building2 },
+  ];
+  if (user?.role === 'PHARMACIST') {
+    items.push({ id: 'dashboard', label: 'Pharmacy dashboard', icon: Store });
+  } else {
+    items.push({ id: 'reservations', label: 'My reservations', icon: ClipboardList });
+  }
+  items.push({ id: 'help', label: 'Help', icon: HelpCircle });
+  return items;
+}
 
 export default function App() {
   const [view, setView] = useState<NavView>('home');
@@ -22,9 +35,29 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [type, setType] = useState<MedicineTypeFilter>('all');
-
   const [medicineId, setMedicineId] = useState<number | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authReason, setAuthReason] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Keep the user signed in after a page reload.
+  useEffect(() => {
+    if (!getToken()) return;
+    fetchCurrentUser()
+      .then(setUser)
+      .catch(() => setToken(null));
+  }, []);
+
+  const navItems = useMemo(() => navItemsFor(user), [user]);
   const closeMedicine = useCallback(() => setMedicineId(null), []);
+  const closeAuth = useCallback(() => setAuthOpen(false), []);
+  const closeToast = useCallback(() => setToast(null), []);
+
+  const openSignIn = (reason: string | null) => {
+    setAuthReason(reason);
+    setAuthOpen(true);
+  };
 
   const search = (text: string) => {
     setQuery(text);
@@ -34,6 +67,23 @@ export default function App() {
   const handleQueryChange = (text: string) => {
     setQuery(text);
     if (text.trim()) setView('medicines');
+  };
+
+  const handleAuthenticated = (signedIn: User) => {
+    setUser(signedIn);
+    setAuthOpen(false);
+    setToast(`Welcome, ${signedIn.fullName.split(' ')[0]}!`);
+    if (signedIn.role === 'PHARMACIST') {
+      setMedicineId(null);
+      setView('dashboard');
+    }
+  };
+
+  const handleSignOut = async () => {
+    await logout().catch(() => undefined);
+    setUser(null);
+    setView('home');
+    setToast('You are signed out.');
   };
 
   const renderView = () => {
@@ -61,23 +111,35 @@ export default function App() {
             onOpenMedicine={setMedicineId}
           />
         );
-      default: {
-        const current = NAV_ITEMS.find((item) => item.id === view) ?? NAV_ITEMS[0];
-        return (
-          <EmptyState
-            icon={current.icon}
-            title={current.label}
-            text="This screen is being built. Its issue is on the project board."
-          />
-        );
-      }
+      case 'reservations':
+        if (user?.role !== 'CUSTOMER') {
+          return (
+            <SignInPrompt text="Sign in with a customer account to see your reservations." onSignIn={() => openSignIn(null)} />
+          );
+        }
+        break;
+      case 'dashboard':
+        if (user?.role !== 'PHARMACIST') {
+          return (
+            <SignInPrompt text="Sign in with a pharmacist account to open the dashboard." onSignIn={() => openSignIn(null)} />
+          );
+        }
+        break;
     }
+    const current = navItems.find((item) => item.id === view) ?? navItems[0];
+    return (
+      <EmptyState
+        icon={current.icon}
+        title={current.label}
+        text="This screen is being built. Its issue is on the project board."
+      />
+    );
   };
 
   return (
     <div className="min-h-screen flex bg-[#F5F8FA] text-[#0E2431]">
       <Sidebar
-        items={NAV_ITEMS}
+        items={navItems}
         active={view}
         onSelect={setView}
         isOpenMobile={menuOpen}
@@ -90,11 +152,21 @@ export default function App() {
           onQueryChange={handleQueryChange}
           onSearchSubmit={() => setView('medicines')}
           onOpenMenu={() => setMenuOpen(true)}
+          rightSlot={
+            <AccountMenu
+              user={user}
+              onSignIn={() => openSignIn(null)}
+              onSignOut={() => void handleSignOut()}
+              onNavigate={setView}
+            />
+          }
         />
         <main className="flex-1 px-4 sm:px-6 lg:px-7 pt-5 max-w-[1400px] w-full mx-auto">{renderView()}</main>
       </div>
 
       <MedicineModal medicineId={medicineId} onClose={closeMedicine} onOpenMedicine={setMedicineId} />
+      <AuthModal open={authOpen} reason={authReason} onClose={closeAuth} onAuthenticated={handleAuthenticated} />
+      <Toast message={toast} onClose={closeToast} />
     </div>
   );
 }
