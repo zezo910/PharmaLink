@@ -1,4 +1,4 @@
-import { Clock, MapPin, Phone, Store } from 'lucide-react';
+import { Clock, FileWarning, MapPin, Phone, Store } from 'lucide-react';
 import { EmptyState } from '../../components/Feedback';
 import { formatEGP, hoursSince, timeAgo } from '../../lib/format';
 import type { Availability } from '../../types';
@@ -26,10 +26,13 @@ export function Freshness({ updatedAt, staleHint = 'call first' }: { updatedAt: 
 
 interface AvailabilityListProps {
   items: Availability[];
+  requiresPrescription: boolean;
+  /** Shown only when reserving is possible for the current user. */
+  onReserve?: (item: Availability) => void;
 }
 
 /** Availability (S-03): verified pharmacies with packs left, update time and price (FR-SRCH-03, 04). */
-export function AvailabilityList({ items }: AvailabilityListProps) {
+export function AvailabilityList({ items, requiresPrescription, onReserve }: AvailabilityListProps) {
   if (items.length === 0) {
     return (
       <EmptyState
@@ -87,6 +90,24 @@ export function AvailabilityList({ items }: AvailabilityListProps) {
               </div>
             </div>
 
+            {onReserve && (
+              <div className="mt-3 pt-3 border-t border-[#EEF3F6] flex justify-end">
+                {requiresPrescription ? (
+                  <p className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#9A4B00]">
+                    <FileWarning className="w-4 h-4" /> Needs a prescription. Ask at the pharmacy.
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={!inStock}
+                    onClick={() => onReserve(item)}
+                    className="h-10 px-5 rounded-xl bg-[#0E837D] text-white font-display text-[13.5px] font-bold hover:bg-[#0A6C67] disabled:bg-[#CBD5DA] disabled:cursor-not-allowed"
+                  >
+                    {inStock ? 'Reserve here' : 'Not available'}
+                  </button>
+                )}
+              </div>
+            )}
           </li>
         );
       })}

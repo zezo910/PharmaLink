@@ -94,3 +94,35 @@ export interface AuthResponse {
   token: string;
   user: User;
 }
+
+// ---------------------------------------------------------------------------
+// Reservations: /api/reservations, /api/me/reservations
+// ---------------------------------------------------------------------------
+
+export type ReservationStatus = 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'COLLECTED' | 'CANCELLED';
+
+export interface Reservation {
+  id: number;
+  code: string;
+  status: ReservationStatus;
+  quantity: number;
+  customerNote: string | null;
+  pharmacyNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+  medicine: {
+    id: number;
+    nameEn: string;
+    nameAr: string;
+    strength: string;
+    dosageForm: string;
+    packSize: string;
+  };
+  pharmacy: {
+    id: number;
+    name: string;
+    area: string;
+    address: string;
+    phone: string;
+  };
+}
