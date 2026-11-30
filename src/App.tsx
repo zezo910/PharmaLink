@@ -11,6 +11,7 @@ import { fetchCurrentUser, logout } from './features/auth/api';
 import { CatalogView } from './features/catalog/CatalogView';
 import { HomeView } from './features/catalog/HomeView';
 import { MedicineModal } from './features/medicine/MedicineModal';
+import { PharmacistDashboard } from './features/pharmacy/PharmacistDashboard';
 import { MyReservationsView } from './features/reservations/MyReservationsView';
 import { ReserveDialog, type ReserveTarget } from './features/reservations/ReserveDialog';
 import { getToken, setToken } from './lib/api';
@@ -130,12 +131,11 @@ export default function App() {
           <SignInPrompt text="Sign in with a customer account to see your reservations." onSignIn={() => openSignIn(null)} />
         );
       case 'dashboard':
-        if (user?.role !== 'PHARMACIST') {
-          return (
-            <SignInPrompt text="Sign in with a pharmacist account to open the dashboard." onSignIn={() => openSignIn(null)} />
-          );
-        }
-        break;
+        return user?.role === 'PHARMACIST' ? (
+          <PharmacistDashboard user={user} />
+        ) : (
+          <SignInPrompt text="Sign in with a pharmacist account to open the dashboard." onSignIn={() => openSignIn(null)} />
+        );
     }
     const current = navItems.find((item) => item.id === view) ?? navItems[0];
     return (
