@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Building2, ClipboardList, HelpCircle, Home, Pill } from 'lucide-react';
 import { EmptyState } from './components/Feedback';
 import { Sidebar, type NavItem } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { CatalogView } from './features/catalog/CatalogView';
 import { HomeView } from './features/catalog/HomeView';
+import { MedicineModal } from './features/medicine/MedicineModal';
 import type { MedicineTypeFilter, NavView } from './types';
 
 const NAV_ITEMS: NavItem[] = [
@@ -22,8 +23,8 @@ export default function App() {
   const [category, setCategory] = useState('');
   const [type, setType] = useState<MedicineTypeFilter>('all');
 
-  // TODO: open the medicine details dialog (feature/medicine-details-ui).
-  const openMedicine = (_id: number) => undefined;
+  const [medicineId, setMedicineId] = useState<number | null>(null);
+  const closeMedicine = useCallback(() => setMedicineId(null), []);
 
   const search = (text: string) => {
     setQuery(text);
@@ -41,7 +42,7 @@ export default function App() {
         return (
           <HomeView
             onSearch={search}
-            onOpenMedicine={openMedicine}
+            onOpenMedicine={setMedicineId}
             onBrowseCategory={(id) => {
               setCategory(id);
               setView('medicines');
@@ -57,7 +58,7 @@ export default function App() {
             onCategoryChange={setCategory}
             type={type}
             onTypeChange={setType}
-            onOpenMedicine={openMedicine}
+            onOpenMedicine={setMedicineId}
           />
         );
       default: {
@@ -92,6 +93,8 @@ export default function App() {
         />
         <main className="flex-1 px-4 sm:px-6 lg:px-7 pt-5 max-w-[1400px] w-full mx-auto">{renderView()}</main>
       </div>
+
+      <MedicineModal medicineId={medicineId} onClose={closeMedicine} onOpenMedicine={setMedicineId} />
     </div>
   );
 }
