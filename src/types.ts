@@ -1,0 +1,77 @@
+/**
+ * Types of the JSON the API sends. They mirror the server responses, so the
+ * frontend and backend agree on one contract.
+ */
+
+// ---------------------------------------------------------------------------
+// Navigation
+// ---------------------------------------------------------------------------
+
+export type NavView = 'home' | 'medicines' | 'pharmacies' | 'reservations' | 'dashboard' | 'help';
+
+// ---------------------------------------------------------------------------
+// Catalogue: GET /api/medicines, /api/medicines/:id, /api/medicines/:id/pharmacies,
+// /api/medicines/:id/alternatives, /api/pharmacies
+// ---------------------------------------------------------------------------
+
+export type MedicineTypeFilter = 'all' | 'otc' | 'rx';
+
+export interface MedicineSummary {
+  id: number;
+  slug: string;
+  nameEn: string;
+  nameAr: string;
+  activeIngredient: string;
+  strength: string;
+  dosageForm: string;
+  packSize: string;
+  category: string;
+  manufacturer: string;
+  requiresPrescription: boolean;
+  isControlled: boolean;
+  officialPrice: number;
+  pharmaciesInStock: number;
+  lowestPrice: number | null;
+}
+
+export interface MedicineDetail extends MedicineSummary {
+  description: string;
+  usageNotes: string;
+  source: string;
+  sourceUrl: string | null;
+  lastVerifiedAt: string | null;
+}
+
+export interface PharmacyInfo {
+  id: number;
+  name: string;
+  area: string;
+  address: string;
+  governorate: string;
+  phone: string;
+  demoDistanceKm: number;
+  isOpen24h: boolean;
+}
+
+export interface Availability {
+  pharmacy: PharmacyInfo;
+  availableQuantity: number;
+  pharmacyPrice: number;
+  priceDifference: number;
+  lastUpdatedAt: string;
+}
+
+export interface AvailabilityResponse {
+  medicineId: number;
+  officialPrice: number;
+  items: Availability[];
+}
+
+export interface Alternatives {
+  equivalents: MedicineSummary[];
+  needsDoctorApproval: MedicineSummary[];
+}
+
+export interface PharmacySummary extends PharmacyInfo {
+  medicinesInStock: number;
+}
