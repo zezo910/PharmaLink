@@ -126,3 +126,14 @@ export interface Reservation {
     phone: string;
   };
 }
+
+// ---------------------------------------------------------------------------
+// Pharmacy dashboard: /api/pharmacy/reservations
+// ---------------------------------------------------------------------------
+
+export interface PharmacyReservation extends Reservation {
+  customerFirstName: string;
+  availableQuantity: number;
+}
+
+export type RejectReason = 'OUT_OF_STOCK' | 'CANNOT_RESERVE' | 'OTHER';
