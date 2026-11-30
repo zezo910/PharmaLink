@@ -75,3 +75,22 @@ export interface Alternatives {
 export interface PharmacySummary extends PharmacyInfo {
   medicinesInStock: number;
 }
+
+// ---------------------------------------------------------------------------
+// Accounts: /api/auth/*
+// ---------------------------------------------------------------------------
+
+export type Role = 'CUSTOMER' | 'PHARMACIST';
+
+export interface User {
+  id: number;
+  fullName: string;
+  email: string;
+  role: Role;
+  pharmacy: { id: number; name: string; area: string } | null;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: User;
+}
