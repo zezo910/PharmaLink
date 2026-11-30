@@ -89,3 +89,58 @@ export function collectReserved(pharmacyId: number, medicineId: number, quantity
     medicineId
   );
 }
+
+/**
+ * The pharmacist enters the real number of packs on the shelf (UC-11, TD-06, TD-14).
+ * Adds the medicine to the pharmacy at the official price if it was not carried before.
+ */
+export function setOnHand(pharmacyId: number, medicineId: number, onHand: number) {
+  const row = getStockRow(pharmacyId, medicineId);
+  if (row && onHand < row.reserved) {
+    throw new HttpError(
+      409,
+      `${row.reserved} pack(s) are reserved for customers, so stock cannot go below ${row.reserved}.`,
+      'BELOW_RESERVED'
+    );
+  }
+  if (row) {
+    run(
+      `UPDATE pharmacy_stock SET on_hand = ?, last_updated_at = ?
+        WHERE pharmacy_id = ? AND medicine_id = ?`,
+      onHand,
+      nowIso(),
+      pharmacyId,
+      medicineId
+    );
+    return;
+  }
+
+  const medicine = queryOne<{ official_price_piasters: number }>(
+    'SELECT official_price_piasters FROM medicines WHERE id = ?',
+    medicineId
+  );
+  if (!medicine) throw new HttpError(404, 'Medicine not found.');
+  run(
+    `INSERT INTO pharmacy_stock
+       (pharmacy_id, medicine_id, on_hand, reserved, pharmacy_price_piasters, last_updated_at)
+     VALUES (?, ?, ?, 0, ?, ?)`,
+    pharmacyId,
+    medicineId,
+    onHand,
+    medicine.official_price_piasters,
+    nowIso()
+  );
+}
+
+/** "Still correct": the pharmacist confirms the count without changing it (FR-STK-02). */
+export function confirmStock(pharmacyId: number, medicineId: number) {
+  const { changes } = run(
+    'UPDATE pharmacy_stock SET last_updated_at = ? WHERE pharmacy_id = ? AND medicine_id = ?',
+    nowIso(),
+    pharmacyId,
+    medicineId
+  );
+  if (changes === 0) {
+    throw new HttpError(404, 'This medicine is not in your stock yet. Enter a quantity first.');
+  }
+}
