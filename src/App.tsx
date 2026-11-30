@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2, ClipboardList, HelpCircle, Home, Pill, Store } from 'lucide-react';
-import { EmptyState } from './components/Feedback';
 import { Sidebar, type NavItem } from './components/Sidebar';
 import { Toast } from './components/Toast';
 import { TopBar } from './components/TopBar';
@@ -10,7 +9,9 @@ import { SignInPrompt } from './features/auth/SignInPrompt';
 import { fetchCurrentUser, logout } from './features/auth/api';
 import { CatalogView } from './features/catalog/CatalogView';
 import { HomeView } from './features/catalog/HomeView';
+import { HelpView } from './features/help/HelpView';
 import { MedicineModal } from './features/medicine/MedicineModal';
+import { PharmaciesView } from './features/pharmacies/PharmaciesView';
 import { PharmacistDashboard } from './features/pharmacy/PharmacistDashboard';
 import { MyReservationsView } from './features/reservations/MyReservationsView';
 import { ReserveDialog, type ReserveTarget } from './features/reservations/ReserveDialog';
@@ -124,6 +125,8 @@ export default function App() {
             onOpenMedicine={setMedicineId}
           />
         );
+      case 'pharmacies':
+        return <PharmaciesView />;
       case 'reservations':
         return user?.role === 'CUSTOMER' ? (
           <MyReservationsView onBrowse={() => setView('medicines')} />
@@ -136,15 +139,9 @@ export default function App() {
         ) : (
           <SignInPrompt text="Sign in with a pharmacist account to open the dashboard." onSignIn={() => openSignIn(null)} />
         );
+      case 'help':
+        return <HelpView />;
     }
-    const current = navItems.find((item) => item.id === view) ?? navItems[0];
-    return (
-      <EmptyState
-        icon={current.icon}
-        title={current.label}
-        text="This screen is being built. Its issue is on the project board."
-      />
-    );
   };
 
   return (
