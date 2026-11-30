@@ -79,6 +79,16 @@ function toReservation(row: ReservationViewRow) {
   };
 }
 
+/** Reservations as the pharmacy sees them: the customer's first name and today's available stock. */
+export function toPharmacyReservation(row: ReservationViewRow) {
+  const stock = getStockRow(row.pharmacy_id, row.medicine_id);
+  return {
+    ...toReservation(row),
+    customerFirstName: row.customer_name.split(' ')[0] ?? row.customer_name,
+    availableQuantity: stock ? availableOf(stock) : 0,
+  };
+}
+
 /** Loads reservations with their medicine, pharmacy and customer. `condition` may end with ORDER BY. */
 export function findReservationRows(condition: string, ...params: SqlValue[]) {
   return queryAll<ReservationViewRow>(`${VIEW_SELECT} WHERE ${condition}`, ...params);

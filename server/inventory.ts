@@ -1,4 +1,5 @@
 import { nowIso, queryOne, run } from './db';
+import { HttpError } from './http';
 
 /**
  * Exact stock per pharmacy and medicine (file 05, section 1.2):
@@ -46,6 +47,44 @@ export function releaseReserved(
       WHERE pharmacy_id = ? AND medicine_id = ?`,
     reserved,
     confirmedByPharmacy ? nowIso() : row.last_updated_at,
+    pharmacyId,
+    medicineId
+  );
+}
+
+/** Sets packs aside when the pharmacist accepts a reservation. */
+export function reserveStock(pharmacyId: number, medicineId: number, quantity: number) {
+  const row = getStockRow(pharmacyId, medicineId);
+  if (!row || availableOf(row) < quantity) {
+    throw new HttpError(
+      409,
+      `Only ${row ? availableOf(row) : 0} pack(s) available. Update your stock first, or reject the request.`,
+      'NOT_ENOUGH_STOCK'
+    );
+  }
+  run(
+    `UPDATE pharmacy_stock SET reserved = reserved + ?, last_updated_at = ?
+      WHERE pharmacy_id = ? AND medicine_id = ?`,
+    quantity,
+    nowIso(),
+    pharmacyId,
+    medicineId
+  );
+}
+
+/** The customer collected the packs: they leave the shelf and the reservation hold ends. */
+export function collectReserved(pharmacyId: number, medicineId: number, quantity: number) {
+  const row = getStockRow(pharmacyId, medicineId);
+  if (!row || row.reserved < quantity || row.on_hand < quantity) {
+    throw new HttpError(409, 'Stock for this reservation is inconsistent. Check your stock screen.');
+  }
+  run(
+    `UPDATE pharmacy_stock
+        SET on_hand = on_hand - ?, reserved = reserved - ?, last_updated_at = ?
+      WHERE pharmacy_id = ? AND medicine_id = ?`,
+    quantity,
+    quantity,
+    nowIso(),
     pharmacyId,
     medicineId
   );
