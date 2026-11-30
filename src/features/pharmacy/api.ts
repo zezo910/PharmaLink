@@ -1,5 +1,5 @@
 import { apiRequest } from '../../lib/api';
-import type { PharmacyReservation, RejectReason } from '../../types';
+import type { PharmacyReservation, RejectReason, StockItem } from '../../types';
 
 // ---------------------------------------------------------------------------
 // Incoming reservations: /api/pharmacy/reservations
@@ -25,4 +25,23 @@ export async function updatePharmacyReservation(
     body: change,
   });
   return data.reservation;
+}
+
+// ---------------------------------------------------------------------------
+// Stock: /api/pharmacy/stock
+// ---------------------------------------------------------------------------
+
+export type StockChange = { quantity: number } | { delta: number } | { confirm: true };
+
+export async function fetchStock(signal?: AbortSignal): Promise<StockItem[]> {
+  const data = await apiRequest<{ items: StockItem[] }>('/pharmacy/stock', { signal });
+  return data.items;
+}
+
+export async function updateStock(medicineId: number, change: StockChange): Promise<StockItem> {
+  const data = await apiRequest<{ item: StockItem }>(`/pharmacy/stock/${medicineId}`, {
+    method: 'PATCH',
+    body: change,
+  });
+  return data.item;
 }

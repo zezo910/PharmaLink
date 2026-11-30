@@ -137,3 +137,27 @@ export interface PharmacyReservation extends Reservation {
 }
 
 export type RejectReason = 'OUT_OF_STOCK' | 'CANNOT_RESERVE' | 'OTHER';
+
+// ---------------------------------------------------------------------------
+// Stock: /api/pharmacy/stock
+// ---------------------------------------------------------------------------
+
+export interface StockItem {
+  medicine: {
+    id: number;
+    nameEn: string;
+    nameAr: string;
+    strength: string;
+    dosageForm: string;
+    packSize: string;
+    manufacturer: string;
+    requiresPrescription: boolean;
+  };
+  carried: boolean;
+  onHand: number;
+  reserved: number;
+  available: number;
+  officialPrice: number;
+  pharmacyPrice: number | null;
+  lastUpdatedAt: string | null;
+}
