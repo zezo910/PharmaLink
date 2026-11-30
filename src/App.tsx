@@ -11,8 +11,10 @@ import { fetchCurrentUser, logout } from './features/auth/api';
 import { CatalogView } from './features/catalog/CatalogView';
 import { HomeView } from './features/catalog/HomeView';
 import { MedicineModal } from './features/medicine/MedicineModal';
+import { MyReservationsView } from './features/reservations/MyReservationsView';
+import { ReserveDialog, type ReserveTarget } from './features/reservations/ReserveDialog';
 import { getToken, setToken } from './lib/api';
-import type { MedicineTypeFilter, NavView, User } from './types';
+import type { Availability, MedicineDetail, MedicineTypeFilter, NavView, User } from './types';
 
 function navItemsFor(user: User | null): NavItem[] {
   const items: NavItem[] = [
@@ -39,6 +41,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authReason, setAuthReason] = useState<string | null>(null);
+  const [reserveTarget, setReserveTarget] = useState<ReserveTarget | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   // Keep the user signed in after a page reload.
@@ -52,6 +55,7 @@ export default function App() {
   const navItems = useMemo(() => navItemsFor(user), [user]);
   const closeMedicine = useCallback(() => setMedicineId(null), []);
   const closeAuth = useCallback(() => setAuthOpen(false), []);
+  const closeReserve = useCallback(() => setReserveTarget(null), []);
   const closeToast = useCallback(() => setToast(null), []);
 
   const openSignIn = (reason: string | null) => {
@@ -86,6 +90,14 @@ export default function App() {
     setToast('You are signed out.');
   };
 
+  const handleReserve = (medicine: MedicineDetail, availability: Availability) => {
+    if (!user) {
+      openSignIn('Sign in or create an account to reserve this medicine.');
+      return;
+    }
+    setReserveTarget({ medicine, availability });
+  };
+
   const renderView = () => {
     switch (view) {
       case 'home':
@@ -112,12 +124,11 @@ export default function App() {
           />
         );
       case 'reservations':
-        if (user?.role !== 'CUSTOMER') {
-          return (
-            <SignInPrompt text="Sign in with a customer account to see your reservations." onSignIn={() => openSignIn(null)} />
-          );
-        }
-        break;
+        return user?.role === 'CUSTOMER' ? (
+          <MyReservationsView onBrowse={() => setView('medicines')} />
+        ) : (
+          <SignInPrompt text="Sign in with a customer account to see your reservations." onSignIn={() => openSignIn(null)} />
+        );
       case 'dashboard':
         if (user?.role !== 'PHARMACIST') {
           return (
@@ -164,7 +175,21 @@ export default function App() {
         <main className="flex-1 px-4 sm:px-6 lg:px-7 pt-5 max-w-[1400px] w-full mx-auto">{renderView()}</main>
       </div>
 
-      <MedicineModal medicineId={medicineId} onClose={closeMedicine} onOpenMedicine={setMedicineId} />
+      <MedicineModal
+        medicineId={medicineId}
+        onClose={closeMedicine}
+        onOpenMedicine={setMedicineId}
+        onReserve={user?.role === 'PHARMACIST' ? undefined : handleReserve}
+      />
+      <ReserveDialog
+        target={reserveTarget}
+        onClose={closeReserve}
+        onViewReservations={() => {
+          setReserveTarget(null);
+          setMedicineId(null);
+          setView('reservations');
+        }}
+      />
       <AuthModal open={authOpen} reason={authReason} onClose={closeAuth} onAuthenticated={handleAuthenticated} />
       <Toast message={toast} onClose={closeToast} />
     </div>

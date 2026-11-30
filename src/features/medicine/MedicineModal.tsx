@@ -5,7 +5,7 @@ import { ErrorState, LoadingState } from '../../components/Feedback';
 import { Modal } from '../../components/Modal';
 import { errorMessage, isAbortError } from '../../lib/api';
 import { formatEGP } from '../../lib/format';
-import type { Alternatives, AvailabilityResponse, MedicineDetail } from '../../types';
+import type { Alternatives, Availability, AvailabilityResponse, MedicineDetail } from '../../types';
 import { PrescriptionBadge } from '../catalog/MedicineCard';
 import { categoryLabel } from '../catalog/categories';
 import { AlternativesPanel } from './AlternativesPanel';
@@ -22,10 +22,11 @@ interface MedicineModalProps {
   medicineId: number | null;
   onClose: () => void;
   onOpenMedicine: (id: number) => void;
+  onReserve?: (medicine: MedicineDetail, availability: Availability) => void;
 }
 
 /** Medicine details with where to find it (S-03) and its alternatives (S-04). */
-export function MedicineModal({ medicineId, onClose, onOpenMedicine }: MedicineModalProps) {
+export function MedicineModal({ medicineId, onClose, onOpenMedicine, onReserve }: MedicineModalProps) {
   const [data, setData] = useState<LoadedMedicine | null>(null);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -91,7 +92,11 @@ export function MedicineModal({ medicineId, onClose, onOpenMedicine }: MedicineM
             <p className="text-[12.5px] text-[#647B8A] mb-3">
               Verified pharmacies, in stock first, then nearest. Distances are demo values.
             </p>
-            <AvailabilityList items={data.availability.items} />
+            <AvailabilityList
+              items={data.availability.items}
+              requiresPrescription={rx}
+              onReserve={onReserve ? (item) => onReserve(medicine, item) : undefined}
+            />
           </section>
 
           <section className="space-y-3">
